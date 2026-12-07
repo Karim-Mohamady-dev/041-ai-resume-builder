@@ -1,246 +1,414 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, FileText, Plus, Sparkle, Trash, X } from '@phosphor-icons/react'
-import { tr, trArr, type Lang } from './i18n'
+import { en, ar } from './i18n'
 
-type Exp = { role: string; company: string; start: string; end: string; summary: string }
-type Edu = { degree: string; institution: string; year: string }
-type Resume = { name: string; role: string; email: string; phone: string; location: string; summary: string; experience: Exp[]; education: Edu[]; skills: string[] }
-type Template = 'classic' | 'modern' | 'minimal'
+type Lang = 'en' | 'ar'
+type LegalKey = 'privacy' | 'terms'
 
-const emptyResume: Resume = { name: '', role: '', email: '', phone: '', location: '', summary: '', experience: [], education: [], skills: [] }
-const LS_KEY = '041-resume'
+const LANG_KEY = 'lang-041-resume'
+const COOKIE_KEY = 'cookie-041-resume'
 
-function loadResume(): { data: Resume; corrupted: boolean } {
+function readLang(): Lang {
   try {
-    const raw = localStorage.getItem(LS_KEY)
-    if (!raw) return { data: emptyResume, corrupted: false }
-    const parsed = JSON.parse(raw) as Partial<Resume>
-    return { data: { ...emptyResume, ...parsed, experience: Array.isArray(parsed.experience) ? parsed.experience : [], education: Array.isArray(parsed.education) ? parsed.education : [], skills: Array.isArray(parsed.skills) ? parsed.skills : [] }, corrupted: false }
+    return localStorage.getItem(LANG_KEY) === 'ar' ? 'ar' : 'en'
   } catch {
-    return { data: emptyResume, corrupted: true }
+    return 'en'
   }
 }
 
+function Arrow() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true" className="rtl:-scale-x-100">
+      <path d="M5 12h13M12 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function ResumeMock({ t }: { t: typeof en }) {
+  return (
+    <div className="card lift overflow-hidden shadow-[0_30px_70px_-45px_rgba(16,24,40,0.5)]">
+      <div className="flex items-center justify-between border-b border-ink/10 bg-mist/70 px-4 py-2.5">
+        <span className="mono">resume.pdf · 1 page</span>
+        <span className="tag">{t.hero.badge}</span>
+      </div>
+      <div className="p-5 sm:p-7">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="font-serif text-[1.6rem] leading-none">{t.mock.name}</p>
+            <p className="mt-1 text-[0.82rem] text-blue">{t.mock.role}</p>
+          </div>
+          <p className="max-w-[45%] text-end text-[0.6rem] leading-relaxed text-ink-soft">{t.mock.contact}</p>
+        </div>
+        <div className="mt-5 rule" />
+        <p className="mono mt-4">{t.mock.summaryLabel}</p>
+        <p className="mt-1.5 text-[0.78rem] leading-relaxed text-ink-soft">{t.mock.summary}</p>
+        <p className="mono mt-5">{t.mock.expLabel}</p>
+        <div className="mt-2 space-y-3.5">
+          {t.mock.jobs.map((j) => (
+            <div key={j.title}>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[0.84rem] font-medium">{j.title}</p>
+                <p className="text-[0.62rem] text-ink-soft">{j.org}</p>
+              </div>
+              <ul className="mt-1 space-y-1">
+                {j.bullets.map((b) => (
+                  <li key={b} className="flex gap-2 text-[0.74rem] leading-relaxed text-ink-soft">
+                    <span className="mt-[0.45rem] h-[3px] w-[3px] shrink-0 rounded-full bg-blue" />
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="mono mt-5">{t.mock.skillsLabel}</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {t.mock.skills.map((s) => (
+            <span key={s} className="rounded border border-ink/12 px-2 py-0.5 text-[0.66rem] text-ink-soft">{s}</span>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t border-ink/10 bg-blue-soft/60 px-4 py-3">
+        <span className="text-[0.68rem] text-[#2236b8]">{t.mock.keyword}</span>
+        <span className="font-mono text-[0.7rem] font-medium text-[#2236b8]">{t.mock.matchValue}</span>
+      </div>
+    </div>
+  )
+}
+
 export default function App() {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('041-lang') === 'ar' ? 'ar' : 'en'))
-  const [initial] = useState(loadResume)
-  const [resume, setResume] = useState<Resume>(initial.data)
-  const [corrupted] = useState(initial.corrupted)
-  const [template, setTemplate] = useState<Template>(() => (localStorage.getItem('041-template') as Template) || 'classic')
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [aiLoading, setAiLoading] = useState(false)
-  const [aiError, setAiError] = useState(false)
-  const [suggestions, setSuggestions] = useState<string[]>([])
-  const [newSkill, setNewSkill] = useState('')
-  const [confirmClear, setConfirmClear] = useState(false)
-  const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form')
-  const t = useMemo(() => (p: string) => tr(lang, p), [lang])
+  const [lang, setLang] = useState<Lang>(readLang)
+  const [legal, setLegal] = useState<LegalKey | null>(null)
+  const [cookie, setCookie] = useState(false)
+  const t = useMemo(() => (lang === 'en' ? en : ar), [lang])
 
   useEffect(() => {
-    localStorage.setItem('041-lang', lang)
-    document.documentElement.lang = lang
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
-  }, [lang])
-  useEffect(() => { localStorage.setItem(LS_KEY, JSON.stringify(resume)) }, [resume])
-  useEffect(() => { localStorage.setItem('041-template', template) }, [template])
+    const html = document.documentElement
+    html.lang = lang
+    html.dir = lang === 'ar' ? 'rtl' : 'ltr'
+    document.title = t.meta.title
+    try {
+      localStorage.setItem(LANG_KEY, lang)
+    } catch {
+      /* noop */
+    }
+  }, [lang, t])
 
-  const set = <K extends keyof Resume>(k: K, v: Resume[K]) => setResume((r) => ({ ...r, [k]: v }))
-  const isEmpty = !resume.name && !resume.role && resume.experience.length === 0 && resume.education.length === 0 && resume.skills.length === 0
+  useEffect(() => {
+    try {
+      if (!localStorage.getItem(COOKIE_KEY)) setCookie(true)
+    } catch {
+      setCookie(true)
+    }
+  }, [])
 
-  const validate = () => {
-    const errs: Record<string, string> = {}
-    if (!resume.name.trim()) errs.name = t('form.errors.name')
-    if (!resume.role.trim()) errs.role = t('form.errors.role')
-    if (resume.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resume.email)) errs.email = t('form.errors.email')
-    setErrors(errs)
-    return Object.keys(errs).length === 0
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLegal(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const dismiss = () => {
+    setCookie(false)
+    try {
+      localStorage.setItem(COOKIE_KEY, '1')
+    } catch {
+      /* noop */
+    }
   }
-
-  const exportPdf = () => {
-    if (!validate()) return
-    window.print()
-  }
-
-  const suggest = () => {
-    if (!resume.name.trim() || !resume.role.trim()) { setSuggestions([]); setAiError(true); return }
-    setAiError(false)
-    setAiLoading(true)
-    setSuggestions([])
-    window.setTimeout(() => {
-      setAiLoading(false)
-      setSuggestions(trArr(lang, 'ai.suggestions').map((s) => s.replace('{{role}}', resume.role)))
-    }, 800)
-  }
-
-  const addSkill = () => {
-    const s = newSkill.trim()
-    if (!s || resume.skills.includes(s)) return
-    setResume((r) => ({ ...r, skills: [...r.skills, s] }))
-    setNewSkill('')
-  }
-
-  const inputCls = 'w-full rounded-xl border border-[#e3e3e3] px-4 py-3 body-3 bg-white'
-  const labelCls = 'title-4 block mb-2'
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] text-[#1f2a44] overflow-x-hidden">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-[#1f2a44] focus:text-white focus:px-4 focus:py-2">Skip to content</a>
-      <header className="no-print sticky top-0 z-40 bg-white border-b border-[#e3e3e3]">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-4 flex-wrap">
-          <span className="title-1 font-semibold flex items-center gap-2"><FileText size={22} /> {t('app.title')}</span>
-          <span className="caption-2 text-[#555555] hidden md:inline">{t('app.subtitle')}</span>
-          <div className="ms-auto flex items-center gap-2">
-            <button onClick={() => setLang(lang === 'en' ? 'ar' : 'en')} className="button-sm rounded-lg bg-[#1f2a44] text-white px-3 py-2 active:scale-[0.98] motion-hover">{t('lang')}</button>
-            <button onClick={exportPdf} className="button-sm rounded-lg bg-[#1f2a44] text-white px-3 py-2 inline-flex items-center gap-2 active:scale-[0.98] motion-hover"><Download size={16} /> {t('app.export')}</button>
+    <div className="min-h-screen bg-paper text-ink">
+      <a href="#how" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-white">{t.nav.skip}</a>
+
+      <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/90 backdrop-blur">
+        <div className="wrap flex items-center justify-between gap-6 py-3.5">
+          <a href="#top" className="flex items-center gap-2.5">
+            <span className="grid h-7 w-7 place-items-center rounded bg-ink font-mono text-[0.7rem] text-white">LC</span>
+            <span className="text-[1.02rem] font-medium">{t.brand}</span>
+          </a>
+          <nav className="hidden items-center gap-7 text-[0.85rem] text-ink-soft md:flex">
+            <a href="#how" className="transition hover:text-ink">{t.nav.how}</a>
+            <a href="#features" className="transition hover:text-ink">{t.nav.features}</a>
+            <a href="#templates" className="transition hover:text-ink">{t.nav.templates}</a>
+            <a href="#pricing" className="transition hover:text-ink">{t.nav.pricing}</a>
+          </nav>
+          <div className="flex items-center gap-3">
+            <button onClick={() => setLang(lang === 'en' ? 'ar' : 'en')} className="mono transition hover:text-ink" aria-label={t.nav.language}>{lang === 'en' ? 'العربية' : 'EN'}</button>
+            <a href="#pricing" className="btn btn-primary !px-4 !py-2 text-[0.82rem] hidden sm:inline-flex">{t.nav.start}</a>
           </div>
         </div>
-        <div className="md:hidden flex gap-2 px-4 pb-3">
-          <button onClick={() => setMobileTab('form')} className={`button-sm rounded-lg px-3 py-2 flex-1 ${mobileTab === 'form' ? 'bg-[#1f2a44] text-white' : 'border border-[#e3e3e3]'}`}>{t('nav.builder')}</button>
-          <button onClick={() => setMobileTab('preview')} className={`button-sm rounded-lg px-3 py-2 flex-1 ${mobileTab === 'preview' ? 'bg-[#1f2a44] text-white' : 'border border-[#e3e3e3]'}`}>{t('nav.preview')}</button>
-        </div>
       </header>
-      <main id="main" className="max-w-7xl mx-auto px-4 py-8">
-        {corrupted && <p role="alert" className="rounded-2xl border border-red-300 bg-white p-4 body-3 mb-4 no-print">{t('app.loadError')}</p>}
-        <div className="grid lg:grid-cols-2 gap-8 items-start">
-          <section aria-label={t('nav.builder')} className={`space-y-8 ${mobileTab === 'preview' ? 'hidden lg:block' : ''}`}>
-            <div className="rounded-2xl border border-[#e3e3e3] bg-white p-6 md:p-8 no-print">
-              <div className="flex items-center justify-between gap-4 flex-wrap">
-                <h2 className="heading-6">{t('templates.title')}</h2>
-                <button onClick={() => { if (confirmClear) { setResume(emptyResume); setSuggestions([]); setConfirmClear(false) } else setConfirmClear(true) }} className="button-sm rounded-lg border border-red-300 text-red-700 px-3 py-2 inline-flex items-center gap-2">
-                  <Trash size={16} /> {confirmClear ? t('app.clear') + '?' : t('app.clear')}
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-2 mt-4" role="group" aria-label={t('templates.title')}>
-                {(['classic', 'modern', 'minimal'] as Template[]).map((tpl) => (
-                  <button key={tpl} onClick={() => setTemplate(tpl)} aria-pressed={template === tpl} className={`button-sm rounded-full px-4 py-2 motion-hover ${template === tpl ? 'bg-[#1f2a44] text-white' : 'border border-[#e3e3e3]'}`}>{t(`templates.${tpl}`)}</button>
-                ))}
-              </div>
+
+      {/* hero */}
+      <section id="top" className="relative overflow-hidden">
+        <div className="wrap grid items-center gap-12 py-14 md:grid-cols-[1.02fr_0.98fr] md:gap-16 md:py-20">
+          <div className="rise">
+            <p className="mono">{t.hero.kicker}</p>
+            <h1 className="display mt-5">
+              {t.hero.title1}
+              <br />
+              {t.hero.title2}
+              <br />
+              <span className="italic text-blue">{t.hero.title3}</span>
+            </h1>
+            <p className="mt-6 max-w-lg text-[1rem] leading-relaxed text-ink-soft">{t.hero.lead}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a href="#pricing" className="btn btn-primary">{t.hero.cta}<Arrow /></a>
+              <a href="#templates" className="btn btn-outline">{t.hero.secondary}</a>
             </div>
-            <div className="rounded-2xl border border-[#e3e3e3] bg-white p-6 md:p-8 no-print">
-              <h2 className="heading-6">{t('form.title')}</h2>
-              <div className="grid sm:grid-cols-2 gap-4 mt-6">
-                <div><label htmlFor="name" className={labelCls}>{t('form.name')}</label>
-                  <input id="name" value={resume.name} onChange={(e) => set('name', e.target.value)} className={inputCls} />
-                  {errors.name && <p className="caption-2 text-red-700 mt-2">{errors.name}</p>}</div>
-                <div><label htmlFor="role" className={labelCls}>{t('form.role')}</label>
-                  <input id="role" value={resume.role} onChange={(e) => set('role', e.target.value)} className={inputCls} />
-                  {errors.role && <p className="caption-2 text-red-700 mt-2">{errors.role}</p>}</div>
-                <div><label htmlFor="email" className={labelCls}>{t('form.email')}</label>
-                  <input id="email" type="email" value={resume.email} onChange={(e) => set('email', e.target.value)} className={inputCls} />
-                  {errors.email && <p className="caption-2 text-red-700 mt-2">{errors.email}</p>}</div>
-                <div><label htmlFor="phone" className={labelCls}>{t('form.phone')}</label>
-                  <input id="phone" value={resume.phone} onChange={(e) => set('phone', e.target.value)} className={inputCls} /></div>
-                <div className="sm:col-span-2"><label htmlFor="location" className={labelCls}>{t('form.location')}</label>
-                  <input id="location" value={resume.location} onChange={(e) => set('location', e.target.value)} className={inputCls} /></div>
-                <div className="sm:col-span-2"><label htmlFor="summary" className={labelCls}>{t('form.summary')}</label>
-                  <textarea id="summary" rows={4} value={resume.summary} onChange={(e) => set('summary', e.target.value)} className={inputCls} /></div>
-              </div>
-              <div className="rounded-2xl bg-[#f5f5f5] p-4 mt-6">
-                <div className="flex items-center justify-between gap-4 flex-wrap">
-                  <h3 className="title-3 flex items-center gap-2"><Sparkle size={18} /> {t('ai.title')}</h3>
-                  <button onClick={suggest} disabled={aiLoading} className="button-sm rounded-lg bg-[#1f2a44] text-white px-3 py-2 disabled:opacity-50">{aiLoading ? t('ai.loading') : t('ai.suggest')}</button>
-                </div>
-                <p className="caption-2 text-[#555555] mt-2">{t('ai.note')}</p>
-                {aiLoading && <div className="mt-4 space-y-2" aria-live="polite"><div className="h-4 rounded bg-[#e3e3e3] w-11/12" /><div className="h-4 rounded bg-[#e3e3e3] w-3/4" /></div>}
-                {aiError && <p className="caption-2 text-red-700 mt-4">{t('ai.empty')}</p>}
-                {suggestions.length > 0 && (
-                  <ul className="mt-4 space-y-4">
-                    {suggestions.map((s) => (
-                      <li key={s} className="rounded-xl border border-[#e3e3e3] bg-white p-4">
-                        <span className="caption-4 bg-[#eef2ff] rounded-full px-3 py-1">{t('ai.demo')}</span>
-                        <p className="body-6 mt-2">{s}</p>
-                        <button onClick={() => set('summary', s)} className="button-sm text-[#1f2a44] underline mt-2">{t('ai.apply')}</button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-[#e3e3e3] bg-white p-6 md:p-8 no-print">
-              <div className="flex items-center justify-between"><h2 className="heading-6">{t('exp.title')}</h2>
-                <button onClick={() => setResume((r) => ({ ...r, experience: [...r.experience, { role: '', company: '', start: '', end: '', summary: '' }] }))} className="button-sm rounded-lg bg-[#1f2a44] text-white px-3 py-2 inline-flex items-center gap-2"><Plus size={16} /> {t('exp.add')}</button></div>
-              {resume.experience.length === 0 && <p className="body-6 text-[#555555] mt-4">{t('exp.empty')}</p>}
-              {resume.experience.map((ex, i) => (
-                <fieldset key={i} className="border border-[#e3e3e3] rounded-2xl p-4 mt-4 space-y-4">
-                  <legend className="caption-4 px-2">{t('exp.title')} {i + 1}</legend>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div><label className={labelCls}>{t('exp.role')}</label><input value={ex.role} onChange={(e) => setResume((r) => ({ ...r, experience: r.experience.map((x, j) => j === i ? { ...x, role: e.target.value } : x) }))} className={inputCls} /></div>
-                    <div><label className={labelCls}>{t('exp.company')}</label><input value={ex.company} onChange={(e) => setResume((r) => ({ ...r, experience: r.experience.map((x, j) => j === i ? { ...x, company: e.target.value } : x) }))} className={inputCls} /></div>
-                    <div><label className={labelCls}>{t('exp.start')}</label><input value={ex.start} onChange={(e) => setResume((r) => ({ ...r, experience: r.experience.map((x, j) => j === i ? { ...x, start: e.target.value } : x) }))} className={inputCls} /></div>
-                    <div><label className={labelCls}>{t('exp.end')}</label><input value={ex.end} onChange={(e) => setResume((r) => ({ ...r, experience: r.experience.map((x, j) => j === i ? { ...x, end: e.target.value } : x) }))} className={inputCls} /></div>
-                  </div>
-                  <div><label className={labelCls}>{t('exp.summary')}</label><textarea rows={3} value={ex.summary} onChange={(e) => setResume((r) => ({ ...r, experience: r.experience.map((x, j) => j === i ? { ...x, summary: e.target.value } : x) }))} className={inputCls} /></div>
-                  <button onClick={() => setResume((r) => ({ ...r, experience: r.experience.filter((_, j) => j !== i) }))} className="button-sm text-red-700 underline inline-flex items-center gap-2"><X size={14} /> {t('exp.remove')}</button>
-                </fieldset>
-              ))}
-            </div>
-            <div className="rounded-2xl border border-[#e3e3e3] bg-white p-6 md:p-8 no-print">
-              <div className="flex items-center justify-between"><h2 className="heading-6">{t('edu.title')}</h2>
-                <button onClick={() => setResume((r) => ({ ...r, education: [...r.education, { degree: '', institution: '', year: '' }] }))} className="button-sm rounded-lg bg-[#1f2a44] text-white px-3 py-2 inline-flex items-center gap-2"><Plus size={16} /> {t('edu.add')}</button></div>
-              {resume.education.length === 0 && <p className="body-6 text-[#555555] mt-4">{t('edu.empty')}</p>}
-              {resume.education.map((ed, i) => (
-                <fieldset key={i} className="border border-[#e3e3e3] rounded-2xl p-4 mt-4 space-y-4">
-                  <legend className="caption-4 px-2">{t('edu.title')} {i + 1}</legend>
-                  <div className="grid sm:grid-cols-3 gap-4">
-                    <div><label className={labelCls}>{t('edu.degree')}</label><input value={ed.degree} onChange={(e) => setResume((r) => ({ ...r, education: r.education.map((x, j) => j === i ? { ...x, degree: e.target.value } : x) }))} className={inputCls} /></div>
-                    <div><label className={labelCls}>{t('edu.institution')}</label><input value={ed.institution} onChange={(e) => setResume((r) => ({ ...r, education: r.education.map((x, j) => j === i ? { ...x, institution: e.target.value } : x) }))} className={inputCls} /></div>
-                    <div><label className={labelCls}>{t('edu.year')}</label><input value={ed.year} onChange={(e) => setResume((r) => ({ ...r, education: r.education.map((x, j) => j === i ? { ...x, year: e.target.value } : x) }))} className={inputCls} /></div>
-                  </div>
-                  <button onClick={() => setResume((r) => ({ ...r, education: r.education.filter((_, j) => j !== i) }))} className="button-sm text-red-700 underline inline-flex items-center gap-2"><X size={14} /> {t('edu.remove')}</button>
-                </fieldset>
-              ))}
-            </div>
-            <div className="rounded-2xl border border-[#e3e3e3] bg-white p-6 md:p-8 no-print">
-              <h2 className="heading-6">{t('skills.title')}</h2>
-              {resume.skills.length === 0 && <p className="body-6 text-[#555555] mt-4">{t('skills.empty')}</p>}
-              <div className="flex flex-wrap gap-2 mt-4">
-                {resume.skills.map((s) => (
-                  <span key={s} className="caption-4 rounded-full border border-[#e3e3e3] px-3 py-2 inline-flex items-center gap-2">{s}
-                    <button onClick={() => setResume((r) => ({ ...r, skills: r.skills.filter((x) => x !== s) }))} aria-label={`${t('skills.remove')} ${s}`}><X size={14} /></button></span>
-                ))}
-              </div>
-              <div className="flex gap-2 mt-4">
-                <input value={newSkill} onChange={(e) => setNewSkill(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSkill() } }} placeholder={t('skills.placeholder')} className={inputCls} />
-                <button onClick={addSkill} className="button-sm rounded-lg bg-[#1f2a44] text-white px-4 py-2 shrink-0">{t('skills.add')}</button>
-              </div>
-            </div>
-          </section>
-          <section aria-label={t('nav.preview')} className={`lg:sticky lg:top-24 ${mobileTab === 'form' ? 'hidden lg:block' : ''}`}>
-            <h2 className="heading-6 mb-4 no-print">{t('preview.title')}</h2>
-            <div id="resume-preview" className={`rounded-2xl border border-[#e3e3e3] bg-white p-8 md:p-12 min-h-[600px] ${template === 'modern' ? 'border-t-8 border-t-[#1f2a44]' : ''} ${template === 'minimal' ? 'p-8 md:p-10' : ''}`}>
-              {isEmpty ? (
-                <p className="body-3 text-[#555555] text-center pt-24">{t('app.empty')}</p>
-              ) : (
-                <div>
-                  <header className={template === 'modern' ? 'border-b-2 border-[#1f2a44] pb-6' : template === 'classic' ? 'text-center border-b border-[#e3e3e3] pb-6' : 'pb-6'}>
-                    <h1 className={template === 'minimal' ? 'heading-3' : 'heading-2'}>{resume.name || '—'}</h1>
-                    <p className="title-2 text-[#555555] mt-2">{resume.role}</p>
-                    <p className="caption-2 text-[#555555] mt-2">{[resume.email, resume.phone, resume.location].filter(Boolean).join(' · ')}</p>
-                  </header>
-                  {resume.summary && <section className="mt-8"><h2 className="title-1">{t('form.summary')}</h2><p className="body-3 text-[#333333] mt-2">{resume.summary}</p></section>}
-                  {resume.experience.length > 0 && <section className="mt-8"><h2 className="title-1">{t('exp.title')}</h2>
-                    {resume.experience.map((ex, i) => (
-                      <article key={i} className="mt-4">
-                        <h3 className="title-3">{ex.role} {ex.company && <span className="text-[#555555]">· {ex.company}</span>}</h3>
-                        <p className="caption-2 text-[#555555]">{[ex.start, ex.end].filter(Boolean).join(' – ')}</p>
-                        {ex.summary && <p className="body-6 text-[#333333] mt-2">{ex.summary}</p>}
-                      </article>
-                    ))}</section>}
-                  {resume.education.length > 0 && <section className="mt-8"><h2 className="title-1">{t('edu.title')}</h2>
-                    {resume.education.map((ed, i) => (
-                      <article key={i} className="mt-4">
-                        <h3 className="title-3">{ed.degree} {ed.institution && <span className="text-[#555555]">· {ed.institution}</span>}</h3>
-                        <p className="caption-2 text-[#555555]">{ed.year}</p>
-                      </article>
-                    ))}</section>}
-                  {resume.skills.length > 0 && <section className="mt-8"><h2 className="title-1">{t('skills.title')}</h2>
-                    <p className="body-3 mt-2">{resume.skills.join(' · ')}</p></section>}
-                </div>
-              )}
-            </div>
-          </section>
+            <p className="mono mt-5 normal-case tracking-normal">{t.hero.note}</p>
+          </div>
+          <div className="rise"><ResumeMock t={t} /></div>
         </div>
-      </main>
+        <div className="border-y border-ink/10 bg-mist/60">
+          <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-3 py-5">
+            <span className="mono">{t.logos.label}</span>
+            {t.logos.items.map((l) => (
+              <span key={l} className="text-[0.86rem] font-medium text-ink/45">{l}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* how */}
+      <section id="how" className="py-16 md:py-24">
+        <div className="wrap">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="mono">{t.how.label}</p>
+              <h2 className="h2 mt-3">{t.how.title}</h2>
+            </div>
+          </div>
+          <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-ink/10 bg-ink/10 md:grid-cols-3">
+            {t.how.steps.map((s) => (
+              <div key={s.n} className="bg-paper p-6 md:p-8">
+                <span className="font-mono text-[0.72rem] text-blue">{s.n}</span>
+                <h3 className="mt-3 text-[1.15rem] font-medium" style={{ fontFamily: 'inherit' }}>{s.name}</h3>
+                <p className="mt-2 text-[0.88rem] leading-relaxed text-ink-soft">{s.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* features */}
+      <section id="features" className="border-t border-ink/10 bg-mist/50 py-16 md:py-24">
+        <div className="wrap">
+          <div className="max-w-2xl">
+            <p className="mono">{t.features.label}</p>
+            <h2 className="h2 mt-3">{t.features.title}</h2>
+          </div>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {t.features.items.map((f, i) => (
+              <div key={f.name} className="rounded-lg border border-ink/10 bg-paper p-5">
+                <span className="font-mono text-[0.65rem] text-ink/30">{String(i + 1).padStart(2, '0')}</span>
+                <h3 className="mt-2 text-[1.02rem] font-medium" style={{ fontFamily: 'inherit' }}>{f.name}</h3>
+                <p className="mt-1.5 text-[0.85rem] leading-relaxed text-ink-soft">{f.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* templates */}
+      <section id="templates" className="py-16 md:py-24">
+        <div className="wrap">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="mono">{t.templates.label}</p>
+              <h2 className="h2 mt-3">{t.templates.title}</h2>
+            </div>
+            <p className="max-w-sm text-[0.85rem] leading-relaxed text-ink-soft">{t.templates.note}</p>
+          </div>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {t.templates.items.map((tpl, i) => (
+              <article key={tpl.name} className="card lift overflow-hidden">
+                <div className={`aspect-4/3 bg-mist p-4 ${i === 1 ? 'font-sans' : ''}`}>
+                  <div className="mx-auto h-full w-full max-w-[78%] rounded-sm bg-white p-3 shadow-sm">
+                    <div className={`h-2 w-1/2 rounded-sm ${i === 0 ? 'bg-ink/70' : 'bg-ink/80'}`} />
+                    <div className="mt-1 h-1 w-1/3 rounded-sm bg-blue/60" />
+                    <div className="mt-3 space-y-1">
+                      {[92, 86, 78, 90, 70, 84, 62, 88].map((w, k) => (
+                        <div key={k} className="h-[3px] rounded-full bg-ink/12" style={{ width: `${w}%` }} />
+                      ))}
+                    </div>
+                    <div className="mt-3 h-1 w-1/4 rounded-sm bg-ink/40" />
+                    <div className="mt-1.5 space-y-1">
+                      {[80, 88, 66].map((w, k) => (
+                        <div key={k} className="h-[3px] rounded-full bg-ink/12" style={{ width: `${w}%` }} />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <div className="border-t border-ink/10 p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-[1.1rem] font-medium" style={{ fontFamily: 'inherit' }}>{tpl.name}</h3>
+                    <span className="tag">{tpl.tag}</span>
+                  </div>
+                  <p className="mt-2 text-[0.85rem] leading-relaxed text-ink-soft">{tpl.desc}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* stats */}
+      <section className="bg-ink py-14 text-white">
+        <div className="wrap grid grid-cols-2 gap-8 md:grid-cols-4">
+          {t.stats.items.map((s) => (
+            <div key={s.k}>
+              <p className="font-serif text-[2.1rem] leading-none">{s.v}</p>
+              <p className="mt-2 text-[0.78rem] text-white/55">{s.k}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* quote */}
+      <section className="py-16 md:py-20">
+        <div className="wrap max-w-3xl">
+          <p className="font-serif text-[1.5rem] leading-snug md:text-[1.9rem]">“{t.quote.quote}”</p>
+          <p className="mono mt-5">{t.quote.name} · {t.quote.role}</p>
+        </div>
+      </section>
+
+      {/* pricing */}
+      <section id="pricing" className="border-t border-ink/10 bg-mist/50 py-16 md:py-24">
+        <div className="wrap">
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="mono">{t.pricing.label}</p>
+              <h2 className="h2 mt-3">{t.pricing.title}</h2>
+            </div>
+            <p className="max-w-sm text-[0.85rem] leading-relaxed text-ink-soft">{t.pricing.note}</p>
+          </div>
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {t.pricing.plans.map((p) => (
+              <div key={p.name} className={`flex flex-col rounded-lg border p-6 ${p.featured ? 'border-blue bg-paper shadow-[0_20px_50px_-40px_rgba(43,76,240,0.8)]' : 'border-ink/10 bg-paper'}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[1.05rem] font-medium" style={{ fontFamily: 'inherit' }}>{p.name}</h3>
+                  {p.featured && <span className="tag">{t.pricing.featured}</span>}
+                </div>
+                <p className="mt-4 flex items-baseline gap-1.5">
+                  <span className="font-serif text-[2.4rem] leading-none">{p.price}</span>
+                  <span className="text-[0.72rem] text-ink-soft">{p.unit}</span>
+                </p>
+                <p className="mt-3 text-[0.85rem] leading-relaxed text-ink-soft">{p.desc}</p>
+                <ul className="mt-5 flex-1 space-y-2">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex gap-2 text-[0.83rem] text-ink/75">
+                      <span className="mt-[0.42rem] h-[4px] w-[4px] shrink-0 rounded-full bg-blue" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+                <button className={`btn mt-6 w-full ${p.featured ? 'btn-primary' : 'btn-outline'}`}>{p.cta}</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* faq */}
+      <section className="py-16 md:py-24">
+        <div className="wrap grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
+          <div>
+            <p className="mono">{t.faq.label}</p>
+            <h2 className="h2 mt-3">{t.faq.title}</h2>
+          </div>
+          <div className="divide-y divide-ink/10 border-y border-ink/10">
+            {t.faq.items.map((f) => (
+              <details key={f.q} className="faq group py-4">
+                <summary className="flex items-center justify-between gap-4 text-[0.95rem] font-medium">
+                  {f.q}
+                  <span className="chev font-mono text-[0.9rem] text-ink/40 transition">+</span>
+                </summary>
+                <p className="mt-2.5 max-w-xl text-[0.86rem] leading-relaxed text-ink-soft">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* cta */}
+      <section className="bg-blue py-14 text-white md:py-16">
+        <div className="wrap flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
+          <div>
+            <h2 className="max-w-xl font-serif text-[1.8rem] leading-tight md:text-[2.3rem]">{t.cta.title}</h2>
+            <p className="mt-2 max-w-lg text-[0.9rem] text-white/70">{t.cta.body}</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <a href="#pricing" className="btn bg-white text-blue hover:bg-white/90">{t.cta.button}<Arrow /></a>
+            <a href="#templates" className="btn border border-white/35 text-white hover:border-white">{t.cta.secondary}</a>
+          </div>
+        </div>
+      </section>
+
+      {/* footer */}
+      <footer className="py-12">
+        <div className="wrap grid gap-10 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
+          <div>
+            <p className="text-[1rem] font-medium">{t.brand}</p>
+            <p className="mt-2 max-w-xs text-[0.83rem] leading-relaxed text-ink-soft">{t.footer.tag}</p>
+          </div>
+          <div>
+            <p className="mono">{t.footer.product}</p>
+            <ul className="mt-3 space-y-2 text-[0.84rem] text-ink-soft">
+              <li><a href="#how" className="transition hover:text-ink">{t.nav.how}</a></li>
+              <li><a href="#templates" className="transition hover:text-ink">{t.nav.templates}</a></li>
+              <li><a href="#pricing" className="transition hover:text-ink">{t.nav.pricing}</a></li>
+            </ul>
+          </div>
+          <div>
+            <p className="mono">{t.footer.company}</p>
+            <ul className="mt-3 space-y-2 text-[0.84rem] text-ink-soft">
+              <li><a href="#top" className="transition hover:text-ink">{t.footer.about}</a></li>
+              <li><a href="#top" className="transition hover:text-ink">{t.footer.blog}</a></li>
+              <li><a href="#top" className="transition hover:text-ink">{t.footer.contact}</a></li>
+            </ul>
+          </div>
+          <div>
+            <p className="mono">{t.footer.legal}</p>
+            <ul className="mt-3 space-y-2 text-[0.84rem] text-ink-soft">
+              <li><button onClick={() => setLegal('privacy')} className="transition hover:text-ink">{t.footer.privacy}</button></li>
+              <li><button onClick={() => setLegal('terms')} className="transition hover:text-ink">{t.footer.terms}</button></li>
+            </ul>
+          </div>
+        </div>
+        <div className="wrap mt-10 flex flex-col gap-2 border-t border-ink/10 pt-5 text-[0.72rem] text-ink/40 md:flex-row md:items-center md:justify-between">
+          <p>{t.footer.rights}</p>
+          <p className="max-w-xl md:text-end">{t.footer.note}</p>
+        </div>
+      </footer>
+
+      {cookie && (
+        <div className="fixed inset-x-3 bottom-3 z-40 rounded-lg border border-ink/12 bg-white/95 p-4 shadow-2xl backdrop-blur md:inset-x-auto md:end-6 md:bottom-6 md:max-w-sm">
+          <p className="text-[0.82rem] leading-relaxed text-ink-soft">{t.cookie.text}</p>
+          <div className="mt-3 flex items-center gap-4">
+            <button onClick={dismiss} className="btn btn-dark !px-4 !py-2 text-[0.78rem]">{t.cookie.accept}</button>
+            <button onClick={() => setLegal('privacy')} className="text-[0.76rem] text-ink-soft underline underline-offset-4">{t.cookie.more}</button>
+          </div>
+        </div>
+      )}
+
+      {legal && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-0 backdrop-blur-sm md:items-center md:p-6" role="dialog" aria-modal="true" onClick={() => setLegal(null)}>
+          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-t-lg bg-white p-6 md:rounded-lg md:p-8" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-6">
+              <h2 className="font-serif text-[1.6rem]">{t.legal[legal].title}</h2>
+              <button onClick={() => setLegal(null)} className="mono transition hover:text-ink">{t.legal.close}</button>
+            </div>
+            <div className="mt-4 space-y-3">
+              {t.legal[legal].body.map((p, i) => (
+                <p key={i} className="text-[0.87rem] leading-relaxed text-ink-soft">{p}</p>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

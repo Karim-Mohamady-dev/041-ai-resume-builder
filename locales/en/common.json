@@ -1,1 +1,129 @@
-{"ai":{"apply":"Use suggestion","demo":"Demo suggestion","empty":"Fill in your name and role first, then ask for suggestions.","error":"Suggestions are not available right now. Try again.","generating":"Writing suggestions","label":"Demo AI suggestions","loading":"Writing a suggestion","note":"Demo suggestions are generated locally, not by a real AI service.","suggest":"Suggest a summary","suggestions":["A detail oriented professional with experience in {{role}} and a record of clear, reliable delivery.","Focused on practical results, clean communication, and work that holds up under review."],"title":"AI help"},"app":{"clear":"Clear all","empty":"Start by filling in your details on the left. Your resume preview updates as you type.","export":"Print or save as PDF","loadError":"Saved resume data could not be read, so a blank resume was started.","subtitle":"Build a professional resume with templates, a live preview, and PDF export.","title":"ResumeCraft AI"},"edu":{"add":"Add education","degree":"Degree","empty":"No education added yet.","institution":"School or university","remove":"Remove","title":"Education","year":"Year"},"exp":{"add":"Add experience","company":"Company","empty":"No experience added yet.","end":"End year","remove":"Remove","role":"Role","start":"Start year","summary":"What you did there","title":"Experience"},"form":{"email":"Email","errors":{"email":"Please enter a valid email address.","name":"Please enter your full name.","role":"Please enter your target role."},"location":"Location","name":"Full name","phone":"Phone","role":"Target role","summary":"Professional summary","title":"Your details"},"lang":"العربية","nav":{"builder":"Builder","preview":"Preview","templates":"Templates"},"preview":{"empty":"Nothing to preview yet. Fill in your details.","title":"Live preview"},"skills":{"add":"Add skill","empty":"No skills added yet.","placeholder":"Skill name","remove":"Remove","title":"Skills"},"templates":{"classic":"Classic","minimal":"Minimal","modern":"Modern","title":"Choose a template"}}
+{
+  "meta": {
+    "title": "Ledger CV | An AI resume builder that keeps you honest",
+    "description": "Ledger CV turns your real work history into a resume that passes the six-second read and the applicant tracking system. Free to build, pay only to export."
+  },
+  "brand": "Ledger CV",
+  "nav": { "skip": "Skip to content", "how": "How it works", "features": "Features", "templates": "Templates", "pricing": "Pricing", "start": "Start free", "language": "Language" },
+  "hero": {
+    "kicker": "AI resume builder",
+    "title1": "Your experience,",
+    "title2": "written the way",
+    "title3": "recruiters read.",
+    "lead": "Paste a job description and your history. Ledger CV rewrites each bullet around what the role actually asks for, keeps the numbers you earned, and checks the file against the parser before you send it.",
+    "cta": "Build my resume",
+    "secondary": "See a sample",
+    "note": "Free to build. Export when it is ready.",
+    "badge": "ATS check included"
+  },
+  "mock": {
+    "name": "Yara Hamed",
+    "role": "Product Designer",
+    "contact": "Cairo · yara@example.com · portfolio.example",
+    "summaryLabel": "Summary",
+    "summary": "Product designer with seven years in fintech, shipping onboarding and payments flows used by 240,000 people.",
+    "expLabel": "Experience",
+    "jobs": [
+      { "title": "Senior Product Designer", "org": "Nile Pay · 2022 — now", "bullets": ["Redesigned onboarding, cutting drop-off from 41% to 18% in two quarters.", "Led a design system used by four squads and 60 screens."] },
+      { "title": "Product Designer", "org": "Souq Labs · 2019 — 2022", "bullets": ["Shipped the merchant dashboard used by 12,000 shops.", "Ran 40 usability sessions across three cities."] }
+    ],
+    "skillsLabel": "Skills",
+    "skills": ["Figma", "Design systems", "Research", "Prototyping", "SQL basics"],
+    "match": "Match with the job description",
+    "matchValue": "92%",
+    "keyword": "Keyword covered: onboarding, payments, design system"
+  },
+  "logos": { "label": "People now working at", "items": ["Nile Pay", "Souq Labs", "Fawry", "Careem", "Vodafone", "Breadfast"] },
+  "how": {
+    "label": "How it works",
+    "title": "Three passes, ten minutes.",
+    "steps": [
+      { "n": "01", "name": "Drop in the job post", "desc": "Paste the listing. Ledger CV pulls out the requirements, the tools and the words the company uses for them." },
+      { "n": "02", "name": "Add what you actually did", "desc": "Type your roles in plain language. It asks for the numbers it is missing instead of inventing them." },
+      { "n": "03", "name": "Read it once, export", "desc": "A one-page PDF and a plain-text version for the form field. Both pass the parser check before download." }
+    ]
+  },
+  "features": {
+    "label": "What it does",
+    "title": "Built for the six seconds before a human reads it.",
+    "items": [
+      { "name": "Rewrites, never invents", "desc": "Every number in the output comes from something you typed. Missing figures are asked for, not filled in." },
+      { "name": "Job-matched wording", "desc": "It uses the listing's own terms where they are true, so the keyword screen and the recruiter read the same sentence." },
+      { "name": "Parser check", "desc": "Columns, tables and icons break applicant tracking systems. The export is checked against the common ones and flagged." },
+      { "name": "Two languages, one file", "desc": "English and Arabic layouts, right-to-left included, with the same content and no broken dates." },
+      { "name": "Version history", "desc": "Every application keeps its own copy of the resume, so you can see what you sent where." },
+      { "name": "Plain text fallback", "desc": "Most application forms want pasted text. You get a clean version of the same resume for the box." }
+    ]
+  },
+  "templates": {
+    "label": "Templates",
+    "title": "Three layouts, all readable by machines.",
+    "note": "Every template exports to a single-column PDF. No sidebars that disappear in the parser.",
+    "items": [
+      { "name": "Ledger", "desc": "Serif headings, wide margins, one page. For roles that still read paper.", "tag": "Most used" },
+      { "name": "Column", "desc": "Two weights of the same sans, tight leading, room for six roles.", "tag": "Tech" },
+      { "name": "Quiet", "desc": "No colour, no rules, generous spacing. For conservative industries.", "tag": "New" }
+    ]
+  },
+  "stats": {
+    "label": "By the numbers",
+    "items": [
+      { "v": "41,800", "k": "resumes exported" },
+      { "v": "9 min", "k": "median time to a first draft" },
+      { "v": "94%", "k": "pass the parser check first try" },
+      { "v": "2", "k": "languages, both directions" }
+    ]
+  },
+  "quote": {
+    "quote": "I had rewritten the same resume eleven times. This asked me two questions I could not answer with a verb, and the third version got the interview.",
+    "name": "Omar S.",
+    "role": "Operations analyst, hired in March"
+  },
+  "pricing": {
+    "label": "Pricing",
+    "title": "Pay for the export, not the subscription.",
+    "note": "No card to build. Cancel a plan in one click and keep every file you exported.",
+    "plans": [
+      { "name": "Free", "price": "0", "unit": "forever", "desc": "Build, edit and preview as many resumes as you like.", "features": ["Unlimited drafts", "Parser check", "Watermarked PDF", "Plain text export"], "cta": "Start free", "featured": false },
+      { "name": "One export", "price": "180", "unit": "EGP, once", "desc": "One finished resume, one job application.", "features": ["Everything in Free", "Clean PDF, no mark", "Job-matched wording", "Version saved for 12 months"], "cta": "Buy one export", "featured": true },
+      { "name": "Job hunt", "price": "540", "unit": "EGP, three months", "desc": "For the months you are applying weekly.", "features": ["Everything in One export", "Unlimited exports", "Cover letter drafts", "Arabic and English"], "cta": "Start a job hunt", "featured": false }
+    ],
+    "featured": "Best value"
+  },
+  "faq": {
+    "label": "Questions",
+    "title": "The things people ask first.",
+    "items": [
+      { "q": "Does it make things up?", "a": "No. It rewrites what you give it and asks for missing numbers. If a bullet cannot be supported by your input, it stays in your words." },
+      { "q": "Will it get past the ATS?", "a": "The export is single-column, uses standard headings and embeds no images. We check it against the parsers most Egyptian and Gulf employers use and flag what fails." },
+      { "q": "Can I write in Arabic?", "a": "Yes, the whole editor works right to left, and a resume can be exported in Arabic, English or both." },
+      { "q": "What happens to my data?", "a": "Your drafts stay in your account. Deleting a resume removes its text and files within 30 days." }
+    ]
+  },
+  "cta": {
+    "title": "Ten minutes now, or another weekend rewriting it.",
+    "body": "Start with the job you actually want. The first draft is free and you only pay when you export.",
+    "button": "Build my resume",
+    "secondary": "Read the parser guide"
+  },
+  "footer": {
+    "tag": "A resume builder that asks before it writes.",
+    "product": "Product",
+    "company": "Company",
+    "about": "About",
+    "careers": "Careers",
+    "blog": "Writing guide",
+    "contact": "Contact",
+    "legal": "Legal",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "rights": "© 2026 Ledger CV. All rights reserved.",
+    "note": "A demonstration site. Ledger CV is not a real product; the resume, people, numbers and review are invented."
+  },
+  "cookie": { "text": "One preference is stored on your device: the language you chose. Nothing else.", "accept": "Got it", "more": "Privacy" },
+  "legal": {
+    "close": "Close",
+    "privacy": { "title": "Privacy", "body": ["This is a demonstration website. The buttons do not create an account and no resume is generated.", "Your browser stores two values: the language you selected and whether you dismissed the notice at the bottom of the page.", "No analytics or advertising scripts are loaded. The only external request is to Google Fonts.", "A real version would keep resumes private to the account and delete them on request within 30 days."] },
+    "terms": { "title": "Terms", "body": ["Everything shown here is invented for demonstration: the product, the resume, the statistics and the review.", "Nothing on this page is an offer of service or a price you can be charged.", "The layout and code may be reused for demonstration purposes."] }
+  }
+}
